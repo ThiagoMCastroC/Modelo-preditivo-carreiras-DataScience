@@ -1,0 +1,416 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import missingno as msno
+import seaborn as sns
+from sklearn.model_selection import train_test_split as tts
+from sklearn.tree import DecisionTreeClassifier as dtc
+from sklearn.ensemble import RandomForestClassifier as rfc
+from sklearn.metrics import accuracy_score, precision_score, recall_score, confusion_matrix, classification_report
+
+def converte_xp(texto):
+    if pd.isna(texto):
+        return None
+    elif texto.startswith('de') and 'a' in texto and 'anos' in texto:
+        partes = texto.split()  # divide por espaço: ['de', '3', 'a', '5', 'anos']
+        try:
+            x = float(partes[1])  # pega o primeiro número
+            y = float(partes[3])  # pega o segundo número
+            return (x + y) / 2
+        except:
+            return None
+    elif texto.startswith('Menos') and 'de' in texto and 'ano' in texto:
+        return 0.5
+    elif texto.startswith('Mais') and 'de' in texto and 'anos' in texto:
+        return 11
+    elif texto.startswith('Não') and 'tenho' in texto and 'experiência' in texto:
+        return 0
+    elif texto=='':
+        return None
+    else:
+        return None
+    
+
+
+url = 'https://docs.google.com/spreadsheets/d/1RCKtrtVltDiK9bBgZRgmJoDEwDLXyW_P/export?format=csv'
+df = pd.read_csv(url)
+
+#df=pd.read_csv('C:/Users/lolo/Desktop/ufpa/IA/sods.xlsx - Sheet1.csv')
+
+#remoção das linhas com valores ausentes na categoria cargo:
+df_filtro = df[df['cargo'].notna()].copy()
+
+df['experiencia_convertida'] = df['tempo_experiencia_dados'].apply(converte_xp)
+
+num_preenchidas_i = df['idade'].notna().sum()
+num_faltantes_i = df['idade'].isna().sum()
+num_preenchidas_v = df['vive_no_brasil'].notna().sum()
+num_faltantes_v = df['vive_no_brasil'].isna().sum()
+num_preenchidas_em = df['estado_moradia'].notna().sum()
+num_faltantes_em = df['estado_moradia'].isna().sum()
+num_preenchidas_ne = df['nivel_ensino'].notna().sum()
+num_faltantes_ne = df['nivel_ensino'].isna().sum()
+num_preenchidas_f = df['formacao'].notna().sum()
+num_faltantes_f = df['formacao'].isna().sum()
+num_preenchidas_te = df['tempo_experiencia_dados'].notna().sum()
+num_faltantes_te = df['tempo_experiencia_dados'].isna().sum()
+num_preenchidas_lp = df['linguagens_preferidas'].notna().sum()
+num_faltantes_lp = df['linguagens_preferidas'].isna().sum()
+num_preenchidas_bd = df['bancos_de_dados'].notna().sum()
+num_faltantes_bd = df['bancos_de_dados'].isna().sum()
+num_preenchidas_cp = df['cloud_preferida'].notna().sum()
+num_faltantes_cp = df['cloud_preferida'].isna().sum()
+num_preenchidas_c = df['cargo'].notna().sum()
+num_faltantes_c = df['cargo'].isna().sum()
+
+cout_i=df['idade'].value_counts()
+cout_v=df['vive_no_brasil'].value_counts()
+cout_em=df['estado_moradia'].value_counts()
+cout_ne=df['nivel_ensino'].value_counts()
+cout_f=df['formacao'].value_counts()
+cout_te=df['tempo_experiencia_dados'].value_counts()
+cout_lp=df['linguagens_preferidas'].value_counts()
+
+cout_bd=df['bancos_de_dados'].value_counts()
+limite_minimo=10
+categorias_frequentes = cout_bd[cout_bd >= limite_minimo].index
+df['bancos_de_dados_preferidos_agrupado'] = df['bancos_de_dados'].apply(
+    lambda x: x if x in categorias_frequentes else 'Outros'
+)
+cout_agrupada = df['bancos_de_dados_preferidos_agrupado'].value_counts()
+
+cout_cp=df['cloud_preferida'].value_counts()
+cout_cargo=df['cargo'].value_counts()
+
+
+
+
+print(f'Número de linhas com o campo idade preenchido: {num_preenchidas_i}')
+print(f'Número de linhas com o campo idade não preenchido: {num_faltantes_i}')
+print(f'Número de linhas com o campo vive_no_brasil preenchido: {num_preenchidas_v}')
+print(f'Número de linhas com o campo vive_no_brasil não preenchido: {num_faltantes_v}')
+print(f'Número de linhas com o campo estado_moradia preenchido: {num_preenchidas_em}')
+print(f'Número de linhas com o campo estado_moradia não preenchido: {num_faltantes_em}')
+print(f'Número de linhas com o campo nivel_ensino preenchido: {num_preenchidas_ne}')
+print(f'Número de linhas com o campo nivel_ensino não preenchido: {num_faltantes_ne}')
+print(f'Número de linhas com o campo formacao preenchido: {num_preenchidas_f}')
+print(f'Número de linhas com o campo formacao não preenchido: {num_faltantes_f}')
+print(f'Número de linhas com o campo tempo_experiencia_dados preenchido: {num_preenchidas_te}')
+print(f'Número de linhas com o campo tempo_experiencia_dados não preenchido: {num_faltantes_te}')
+print(f'Número de linhas com o campo linguagens_preferidas preenchido: {num_preenchidas_lp}')
+print(f'Número de linhas com o campo linguagens_preferidas não preenchido: {num_faltantes_lp}')
+print(f'Número de linhas com o campo bancos_de_dados preenchido: {num_preenchidas_bd}')
+print(f'Número de linhas com o campo bancos_de_dados não preenchido: {num_faltantes_bd}')
+print(f'Número de linhas com o campo cloud_preferida preenchido: {num_preenchidas_cp}')
+print(f'Número de linhas com o campo cloud_preferida não preenchido: {num_faltantes_cp}')
+print(f'Número de linhas com o campo cargo preenchido: {num_preenchidas_c}')
+print(f'Número de linhas com o campo cargo não preenchido: {num_faltantes_c}')
+
+
+plt.figure(figsize=(6, 4))  # define o tamanho do gráfico
+plt.bar(cout_i.index.astype(str), cout_i.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Idade')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.show()
+
+plt.figure(figsize=(6, 4))  # define o tamanho do gráfico
+plt.bar(cout_v.index.astype(str), cout_v.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Vive no Brasil')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.show()
+
+plt.figure(figsize=(15, 6))  # define o tamanho do gráfico
+plt.bar(cout_em.index.astype(str), cout_em.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Estado de moradia')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(6, 4))  # define o tamanho do gráfico
+plt.bar(cout_ne.index.astype(str), cout_ne.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Nivel de ensino')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.show()
+
+plt.figure(figsize=(15, 6))  # define o tamanho do gráfico
+plt.bar(cout_f.index.astype(str), cout_f.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Formação')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(6, 4))  # define o tamanho do gráfico
+plt.bar(cout_te.index.astype(str), cout_te.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Tempo de experiência')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.show()
+
+plt.figure(figsize=(15, 6))  # define o tamanho do gráfico
+plt.bar(cout_lp.index.astype(str), cout_lp.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Linguagem preferida')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(12,6))
+cout_agrupada.plot(kind='bar')
+plt.title('Distribuição de bancos de dados preferidos (agrupados)')
+plt.xlabel('Bancos de Dados')
+plt.ylabel('Quantidade')
+plt.xticks(rotation=45, ha='right')
+plt.show()
+
+plt.figure(figsize=(6, 4))  # define o tamanho do gráfico
+plt.bar(cout_cp.index.astype(str), cout_cp.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Nuvem preferida')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.show()
+
+plt.figure(figsize=(15, 6))  # define o tamanho do gráfico
+plt.bar(cout_cargo.index.astype(str), cout_cargo.values, color='skyblue')  # gráfico de barras
+plt.title('Distribuição: Cargo')  # título do gráfico
+plt.xlabel('Resposta')  # rótulo do eixo x
+plt.ylabel('Quantidade')  # rótulo do eixo y
+plt.grid(axis='y', linestyle='--', alpha=0.7)  # grade no eixo y
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+fig, ax = plt.subplots(figsize=(12, 10))
+msno.matrix(df.drop(columns=['bancos_de_dados_preferidos_agrupado','experiencia_convertida']), ax=ax)
+plt.tight_layout()
+plt.subplots_adjust(left=0.1)  
+plt.show()
+
+print(df['idade'].describe())
+print(df['experiencia_convertida'].describe())
+
+
+#plotagem dos outliers de idade e experiencia(são os unicos que cabem o conceito de outliers dentro do dataset):
+plt.figure(figsize=(8, 5))
+sns.boxplot(data=df, y='idade')
+plt.title('Boxplot da Idade (Outliers em destaque)')
+plt.ylabel('Idade')
+plt.grid(True, axis='y', linestyle='--', alpha=0.6)
+plt.show()
+
+plt.figure(figsize=(8, 5))
+sns.boxplot(data=df, y='experiencia_convertida')
+plt.title('Boxplot da experiencia (Outliers em destaque)')
+plt.ylabel('Experiencia_dados')
+plt.grid(True, axis='y', linestyle='--', alpha=0.6)
+plt.show()
+
+#Plotagens das correlações/correlações escolhidas=[idade e experiencia, genero e cargo, genero e experiencia, experiencia e linguagem, cargo e linguagem,
+#cargo e moradia, nivel de ensino e cargo, formação e cargo]
+correlacao = df[['idade', 'experiencia_convertida']].corr()
+tabela_genc=pd.crosstab(df['genero'], df['cargo'])
+tabela_genxp=pd.crosstab(df['genero'], df['experiencia_convertida'])
+tabela_lixp=pd.crosstab(df['linguagens_preferidas'], df['experiencia_convertida'])
+tabela_licar=pd.crosstab(df['linguagens_preferidas'], df['cargo'])
+tabela_emcar=pd.crosstab(df['estado_moradia'], df['cargo'])
+tabela_necar=pd.crosstab(df['nivel_ensino'], df['cargo'])
+tabela_forcar=pd.crosstab(df['formacao'], df['cargo'])
+
+plt.figure(figsize=(6, 4))
+sns.heatmap(correlacao, annot=True, cmap='Blues', fmt=".2f")
+plt.title('Correlação entre idade e experiencia')
+plt.show()
+
+plt.figure(figsize=(12, 10))
+sns.heatmap(tabela_genc, annot=True, fmt='d', cmap='YlGnBu')
+plt.title('Distribuição entre Gênero e Cargo')
+plt.xlabel('cargo')
+plt.ylabel('Gênero')
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(10, 6))
+sns.heatmap(tabela_genxp, annot=True, fmt='d', cmap='YlGnBu')
+plt.title('Distribuição entre Gênero e experiencia')
+plt.xlabel('experiencia')
+plt.ylabel('Gênero')
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(10, 6))
+sns.heatmap(tabela_lixp, annot=True, fmt='d', cmap='YlGnBu')
+plt.title('Distribuição entre linguagem e experiencia')
+plt.xlabel('experiencia')
+plt.ylabel('linguagem')
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(12, 10))
+sns.heatmap(tabela_licar, annot=True, fmt='d', cmap='YlGnBu')
+plt.title('Distribuição entre linguagem e Cargo')
+plt.xlabel('Cargo')
+plt.ylabel('linguagem')
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(10, 8))
+sns.heatmap(tabela_emcar, annot=True, fmt='d', cmap='YlGnBu')
+plt.title('Distribuição entre estado de moradia e Cargo')
+plt.xlabel('Cargo')
+plt.ylabel('estado de moradia')
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(10, 8))
+sns.heatmap(tabela_necar, annot=True, fmt='d', cmap='YlGnBu')
+plt.title('Distribuição entre nivel de ensino e Cargo')
+plt.xlabel('Cargo')
+plt.ylabel('nivel de ensino')
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(10, 8))
+sns.heatmap(tabela_forcar, annot=True, fmt='d', cmap='YlGnBu')
+plt.title('Distribuição entre formação e Cargo')
+plt.xlabel('Cargo')
+plt.ylabel('formacao')
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+#remoção das linhas com valores ausentes na categoria cargo:
+df_filtro = df[df['cargo'].notna()].copy()
+
+#Substituição de valores ausentes da categoria idade pela mediana:
+df_filtro['idade'] = df_filtro['idade'].fillna(df_filtro['idade'].median())
+
+#Substituição de valores ausentes da categoria pela moda:
+df_filtro['estado_moradia'] = df_filtro['estado_moradia'].fillna(df_filtro['estado_moradia'].mode()[0])
+df_filtro['formacao'] = df_filtro['formacao'].fillna(df_filtro['formacao'].mode()[0])
+df_filtro['linguagens_preferidas'] = df_filtro['linguagens_preferidas'].fillna(df_filtro['linguagens_preferidas'].mode()[0])
+df_filtro['bancos_de_dados'] = df_filtro['bancos_de_dados'].fillna(df_filtro['bancos_de_dados'].mode()[0])
+
+#guardando a coluna cargo para a estratificação, antes de aplicar o enconding:
+# Antes da codificação
+coluna_cargo = df_filtro['cargo']
+
+# Remoção de colunas:
+df_filtro = df_filtro.drop(columns=['genero', 'etnia', 'pcd', 'tempo_experiencia_dados'])
+
+#One-hot-enconding para os atributos categóricos que serão utilizados no treinamento:
+df_codificado = pd.get_dummies(df_filtro, columns=['vive_no_brasil',
+                                                   'estado_moradia',
+                                                     'nivel_ensino',
+                                                       'formacao',
+                                                         'linguagens_preferidas',
+                                                           'bancos_de_dados',
+                                                             'cloud_preferida',
+                                                               'cargo',
+                                                               'bancos_de_dados_preferidos_agrupado'])
+
+df_codificado_train, df_codificado_test, coluna_cargo_train, coluna_cargo_test = tts(
+    df_codificado,
+    coluna_cargo,
+    test_size=0.3,
+    random_state=42,
+    stratify=coluna_cargo
+)
+
+print(df_codificado_train.columns)
+
+
+# Árvore de Decisão
+modelo_arvore = dtc(random_state=42)
+
+# Floresta Aleatória
+modelo_floresta = rfc(random_state=42)
+
+# Treinamento dos modelos
+modelo_arvore.fit(df_codificado_train, coluna_cargo_train)
+modelo_floresta.fit(df_codificado_train, coluna_cargo_train)
+
+# Previsões
+pred_arvore = modelo_arvore.predict(df_codificado_test)
+pred_floresta = modelo_floresta.predict(df_codificado_test)
+
+print("Árvore de Decisão:")
+print("Acurácia:", accuracy_score(coluna_cargo_test, pred_arvore))
+print("Relatório de Classificação:\n", classification_report(coluna_cargo_test, pred_arvore))
+print("Matriz de Confusão:\n", confusion_matrix(coluna_cargo_test, pred_arvore))
+
+print("\nFloresta Aleatória:")
+print("Acurácia:", accuracy_score(coluna_cargo_test, pred_floresta))
+print("Relatório de Classificação:\n", classification_report(coluna_cargo_test, pred_floresta))
+print("Matriz de Confusão:\n", confusion_matrix(coluna_cargo_test, pred_floresta))
+
+
+
+import pandas as pd
+
+# Suponha que essas são as colunas do seu modelo codificado:
+colunas_modelo = df_codificado_train.columns  # pegamos as colunas do treino
+
+# Dados do novo usuário (com todas as informações)
+novo_usuario_dict = {
+    'idade': 28,
+    'experiencia_convertida': 3,
+    # Categóricos one-hot
+    'vive_no_brasil_Sim': 1,
+    'vive_no_brasil_Não': 0,
+    'estado_moradia_PA': 1,
+    'estado_moradia_SP': 0,
+    'estado_moradia_RJ': 0,
+    # ...
+    'nivel_ensino_Bacharelado': 1,
+    'nivel_ensino_Técnico': 0,
+    'formacao_Ciência da Computação': 1,
+    'formacao_Engenharia': 0,
+    'linguagens_preferidas_Python': 1,
+    'linguagens_preferidas_Java': 0,
+    'bancos_de_dados_MySQL': 1,
+    'bancos_de_dados_PostgreSQL': 0,
+    'cloud_preferida_AWS': 1,
+    'cloud_preferida_Azure': 0,
+    'cargo_Analista de Dados': 0,  # apenas para manter a consistência de colunas
+    # repita para todas as categorias que existem no treino...
+}
+
+# Criar DataFrame do usuário
+novo_usuario_df = pd.DataFrame([novo_usuario_dict])
+
+# Preencher colunas ausentes com 0 (as que existem no treino, mas não no dicionário)
+for coluna in colunas_modelo:
+    if coluna not in novo_usuario_df.columns:
+        novo_usuario_df[coluna] = 0
+
+# Reordenar as colunas para igualar ao modelo treinado
+novo_usuario_df = novo_usuario_df[colunas_modelo]
+
+# Fazer a previsão usando a Floresta Aleatória
+cargo_previsto = modelo_floresta.predict(novo_usuario_df)
+print("Cargo mais provável:", cargo_previsto[0])
+
+# Mostrar probabilidades de cada classe
+probs = modelo_floresta.predict_proba(novo_usuario_df)
+print("Probabilidades:", probs)
+
